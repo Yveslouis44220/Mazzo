@@ -124,7 +124,7 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 <script>
 {
 const $=s=>document.querySelector(s);
-function h(t,a={},...kids){const e=document.createElement(t);for(const[k,v] of Object.entries(a||{})){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
+function h(t,a={},...kids){const e=document.createElement(t);for(const[k,v] of Object.entries(a||{})){if(k==='class')e.className=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
 const DAY=864e5,MIN=6e4,BIG=9e15;
 const LANG={it:{tts:'it',dev:'it-IT'},th:{tts:'th',dev:'th-TH'},en:{tts:'en',dev:'en-GB'}};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>t.hidden=true,2800)}
