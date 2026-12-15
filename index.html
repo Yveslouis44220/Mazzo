@@ -230,7 +230,7 @@ $('#t-say').onclick=()=>{const c=S&&S.cur;if(c)say(fx(c),langOf(c))};
 
 /* ---------- voix de l'appareil ---------- */
 function say(text,lg,slow){if(!lg||!('speechSynthesis' in window)||!text)return;const L=LANG[lg];speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text));u.lang=L.dev;
-  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(L.tts));if(vs.length)u.voice=vs.find(v=>/premium|enhanced|améliorée/i.test(v.name))||vs.find(v=>/alice|federica|luca|kanya|daniel/i.test(v.name))||vs[0];u.rate=slow?.75:.95;speechSynthesis.speak(u)}
+  const vs=speechSynthesis.getVoices().filter(v=>v.lang&&v.lang.toLowerCase().startsWith(L.tts));const rank=v=>{const s=(v.name+' '+v.voiceURI).toLowerCase();return(s.includes('premium')?4:s.includes('enhanced')||s.includes('améliorée')?3:0)+(/federica|alice|luca|kanya|daniel|serena/.test(s)?1:0)};const best=vs.slice().sort((a,b)=>rank(b)-rank(a))[0];if(best)u.voice=best;u.rate=slow?.75:.95;speechSynthesis.speak(u)}
 if('speechSynthesis' in window)speechSynthesis.getVoices();
 
 /* ---------- ajout ---------- */
