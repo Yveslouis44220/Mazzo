@@ -53,7 +53,7 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 .side{font-size:clamp(22px,4.6vw,30px);line-height:1.3;white-space:pre-line;overflow-wrap:anywhere}
 .side.fx{font-family:"Bodoni 72",Didot,Georgia,serif;font-size:clamp(25px,5.4vw,34px);color:var(--blue2)}
 .back{border-top:2px solid var(--line);margin-top:22px;padding-top:22px}
-.tools{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;margin:0 0 12px;min-height:40px;overflow-x:auto}
+.tools{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;margin:2px 0 0;min-height:40px;overflow-x:auto}
 .tools button{min-height:40px;font-size:14px;padding:0 11px;flex:none}
 .dock{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1.5px solid var(--line)}
 .grades{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -84,8 +84,8 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 
 <section id="v-review" hidden>
   <div class="wrap" style="width:100%"><div class="rbar"><button class="ghost" id="backhome">← Paquets</button><span class="dn" id="rdeck"></span><span class="nums" id="rcounts"></span></div></div>
+  <div class="wrap" style="width:100%"><div class="tools" id="tools"><button id="t-star">☆</button><button id="t-say">Écouter</button></div></div>
   <div class="wrap stage" style="width:100%">
-    <div class="tools" id="tools"><button id="t-star">☆</button><button id="t-say">Écouter</button><button id="t-undo">Annuler</button></div>
     <div class="fc" id="cardbox"><div class="side" id="front"></div><div class="back" id="back" hidden><div class="side" id="backtxt"></div></div></div>
     
     <div class="done" id="donebox" hidden></div>
@@ -211,7 +211,7 @@ function next(){S.cur=pick();counts();
   const c=S.cur,lg=langOf(c);$('#cardbox').hidden=false;$('#donebox').hidden=true;
   side($('#front'),c.f,lg&&c.sp==='f',c);$('#back').hidden=true;$('#grades').hidden=true;$('#showbtn').hidden=false;tools(false);
   if(lg&&c.sp==='f')say(fx(c),lg)}
-function tools(rev){const c=S.cur,lg=langOf(c),v=lg&&(rev||c.sp==='f');$('#tools').hidden=false;$('#t-say').hidden=!v;$('#t-undo').hidden=!S.hist.length;$('#t-star').textContent=c.star?'★':'☆';$('#t-star').style.color=c.star?'var(--red)':''}
+function tools(rev){const c=S.cur,lg=langOf(c),v=lg&&(rev||c.sp==='f');$('#tools').hidden=false;$('#t-say').hidden=!v;$('#t-star').textContent=c.star?'★':'☆';$('#t-star').style.color=c.star?'var(--red)':''}
 function reveal(){const c=S.cur;if(!c)return;const lg=langOf(c);side($('#backtxt'),c.b,lg&&c.sp!=='f',c);$('#back').hidden=false;$('#showbtn').hidden=true;$('#grades').hidden=false;tools(true);
   for(const b of document.querySelectorAll('#grades button'))b.querySelector('small').textContent=preview(c,+b.dataset.k);
   if(lg&&c.sp!=='f')say(fx(c),lg)}
@@ -225,7 +225,7 @@ $('#showbtn').onclick=reveal;
 document.querySelector('#v-review .stage').addEventListener('click',e=>{if(!S||!S.cur||e.target.closest('button,a,input,#donebox'))return;
   if(!$('#showbtn').hidden){reveal();return}if($('#grades').hidden)return;const k=e.clientX<window.innerWidth/2?1:3;
   const f=$('#flash');f.textContent=k===1?'Ancora':'Bene';f.style.background=k===1?'var(--red)':'var(--blue)';f.hidden=false;clearTimeout(f.t);f.t=setTimeout(()=>f.hidden=true,700);answer(k)});for(const b of document.querySelectorAll('#grades button'))b.onclick=()=>answer(+b.dataset.k);
-$('#backhome').onclick=()=>show('home');$('#t-undo').onclick=undo;
+$('#backhome').onclick=()=>show('home');
 $('#t-star').onclick=()=>{const c=S&&S.cur;if(!c)return;touch(c,{star:!c.star});tools(!$('#back').hidden)};
 $('#t-say').onclick=()=>{const c=S&&S.cur;if(c)say(fx(c),langOf(c))};
 
