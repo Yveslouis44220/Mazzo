@@ -82,6 +82,7 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 <section id="v-home">
   <div class="hero"><div class="wrap"><h2 id="hello">Buongiorno</h2><p id="summary">Chargement…</p></div></div>
   <div class="wrap"><div class="decks" id="decks"></div>
+    <div class="two" style="margin-top:16px"><button class="pri" id="home-load">Charger le fichier de Mazzo en ligne</button></div>
     <p style="margin-top:18px"><a href="https://claude.ai/artifact/G3GnwFx94iBmUHTAx4idGF" style="color:var(--blue2);font-weight:600">Ouvrir Mazzo en ligne ›</a></p><div style="height:40px"></div></div>
 </section>
 
@@ -185,7 +186,7 @@ function deckQueues(d){const end=dayStart()+DAY,tk=todayKey(),own=cards.filter(c
 function renderHome(){
   const hr=new Date().getHours();$('#hello').textContent=hr<5||hr>=18?'Buonasera':'Buongiorno';
   const box=$('#decks');
-  if(!decks.length){box.replaceChildren(h('div',{class:'empty'},h('p',{class:'serif',style:'font-size:22px;margin:0 0 6px'},'Aucun paquet chargé'),h('p',{class:'lead',style:'margin:0 0 12px'},'Charge le fichier exporté depuis Mazzo en ligne.'),h('button',{class:'pri',onclick:()=>show('sync')},'Synchroniser')));$('#summary').textContent='Rien sur cet appareil pour l’instant.';return}
+  if(!decks.length){box.replaceChildren(h('div',{class:'empty'},h('p',{class:'serif',style:'font-size:22px;margin:0 0 6px'},'Aucun paquet chargé'),h('p',{class:'lead',style:'margin:0 0 12px'},'Charge le fichier exporté depuis Mazzo en ligne.'),h('button',{class:'pri',onclick:()=>$('#in-file').click()},'Charger le fichier')));$('#summary').textContent='Rien sur cet appareil pour l’instant.';return}
   let tot=0;const rows=decks.map(d=>{const q=deckQueues(d);const n=q.N.length,l=q.L.length,r=q.R.length;tot+=n+l+r;
     return h('div',{class:'deck',onclick:()=>startReview(d)},h('b',{text:d.name}),h('span',{class:'nums'},h('span',{class:'n-new'},n),h('span',{class:'n-lrn'},l),h('span',{class:'n-rev'},r)))});
   const starred=cards.filter(c=>c.star).length;
@@ -247,20 +248,29 @@ $('#a-save').onclick=async()=>{const deck=$('#a-deck').value,f=$('#a-f').value.t
 function syncState(){const dirty=cards.filter(c=>c.dirty).length;$('#syncstate').textContent=(loadedAt?'Paquets chargés le '+new Date(loadedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' · '+cards.length+' cartes. ':'Aucun paquet chargé. ')+(dirty?dirty+' révision'+(dirty>1?'s':'')+' à renvoyer.':'Rien à renvoyer.')}
 $('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(!data||data.app!=='mazzo'||!Array.isArray(data.cards))throw 0;
-    const local=new Map(cards.map(c=>[c.k,c])),inFile=new Set();let kept=0,cleared=0;const out=[];
-    for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k})}}
-    for(const l of cards)if(l.isNew&&l.dirty&&!inFile.has(l.k)){out.push(l);kept++}
-    await tx('cards','readwrite',s=>{s.clear();for(const c of out)s.put(c)});
+    let out,cleared=0,kept=0;
+    if(data.kind==='delta'){
+      if(!loadedAt||(data.since||0)>loadedAt){toast('Il manque un fichier précédent : dans Mazzo en ligne, touche « Fichier complet »');e.target.value='';return}
+      const map=new Map(cards.map(c=>[c.k,c]));
+      for(const c of data.cards){const k=c.deck+'/'+c.id,l=map.get(k);if(l&&l.dirty&&(l.m||0)>(c.m||0))continue;if(l&&l.dirty)cleared++;map.set(k,{...c,k})}
+      for(const k of data.deleted||[])map.delete(k);
+      out=[...map.values()];kept=out.filter(c=>c.dirty).length;
+    }else{
+      const local=new Map(cards.map(c=>[c.k,c])),inFile=new Set();out=[];
+      for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k})}}
+      for(const l of cards)if(l.isNew&&l.dirty&&!inFile.has(l.k)){out.push(l);kept++}
+    }
     decks=data.decks||[];await meta.set('decks',decks);loadedAt=data.exported||Date.now();await meta.set('loadedAt',loadedAt);cards=out;
-    toast(out.length+' cartes chargées'+(cleared?' · '+cleared+' révisions bien reçues':'')+(kept?' · '+kept+' encore à envoyer':''));syncState();
+    toast((data.kind==='delta'?data.cards.length+' carte'+(data.cards.length>1?'s':'')+' mise'+(data.cards.length>1?'s':'')+' à jour':out.length+' cartes chargées')+(cleared?' · '+cleared+' révisions bien reçues':'')+(kept?' · '+kept+' encore à envoyer':''));syncState();
   }catch(err){toast('Ce fichier n’est pas un export de Mazzo')}e.target.value=''});
 $('#out-btn').onclick=async()=>{const dirty=cards.filter(c=>c.dirty);if(!dirty.length){toast('Aucune révision à envoyer : passe à l’étape 2');return}
-  const body=JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),cards:dirty.map(({k,dirty,...c})=>c)});
-  const name='Mazzo revisions '+todayKey()+'.json',file=new File([body],name,{type:'application/json'});
+  const body=JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),base:loadedAt,cards:dirty.map(({k,dirty,...c})=>c)});
+  const name='Mazzo revisions.json',file=new File([body],name,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name})}
     else{const a=h('a',{href:URL.createObjectURL(file),download:name});document.body.append(a);a.click();a.remove()}
     toast('Ouvre maintenant ce fichier dans Mazzo en ligne › Synchro')}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible')}};
 
+$('#home-load').onclick=()=>$('#in-file').click();
 /* ---------- démarrage ---------- */
 (async()=>{
   try{idb=await openDB();decks=(await meta.get('decks'))||[];loadedAt=(await meta.get('loadedAt'))||0;cards=await allCards()}catch(e){$('#summary').textContent='Stockage indisponible sur cet appareil.';return}
