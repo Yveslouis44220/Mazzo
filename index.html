@@ -112,12 +112,12 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 <section id="v-sync" hidden><div class="wrap page">
   <h2>Synchroniser</h2>
   <p class="lead" id="syncstate"></p>
-  <div class="box"><h3>1. Charger depuis Mazzo en ligne</h3>
-    <p class="lead" style="margin:0">Dans Mazzo en ligne, touche « Emporter hors ligne » et enregistre le fichier dans Fichiers. Choisis-le ici.</p>
+  <div class="box"><h3>1. Envoyer mes révisions</h3>
+    <p class="lead" style="margin:0">Touche le bouton, choisis « Enregistrer dans Fichiers », puis ouvre ce fichier dans Mazzo en ligne › Synchro. Il te rend aussitôt un fichier à jour.</p>
+    <div class="two"><button class="pri" id="out-btn">Envoyer mes révisions</button></div></div>
+  <div class="box"><h3>2. Charger le fichier de Mazzo en ligne</h3>
+    <p class="lead" style="margin:0">Choisis le fichier « Mazzo hors ligne » que Mazzo en ligne vient de créer. Les révisions bien reçues sont retirées de la file toutes seules.</p>
     <div class="two"><input type="file" id="in-file" accept=".json,application/json"></div></div>
-  <div class="box"><h3>2. Renvoyer mes révisions</h3>
-    <p class="lead" style="margin:0">De retour en ligne : crée le fichier, enregistre-le dans Fichiers, puis ouvre-le depuis Mazzo en ligne avec « Importer les révisions hors ligne ».</p>
-    <div class="two"><button class="pri" id="out-btn">Créer le fichier de révisions</button></div></div>
   <div class="box"><h3>Voix</h3><p class="lead" style="margin:0">Hors ligne, Mazzo utilise les voix de l'iPhone. Pour une meilleure voix italienne : Réglages › Accessibilité › Contenu énoncé › Voix › Italien, et télécharge une voix « améliorée ».</p></div>
 </div></section>
 </main>
@@ -247,20 +247,19 @@ $('#a-save').onclick=async()=>{const deck=$('#a-deck').value,f=$('#a-f').value.t
 function syncState(){const dirty=cards.filter(c=>c.dirty).length;$('#syncstate').textContent=(loadedAt?'Paquets chargés le '+new Date(loadedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' · '+cards.length+' cartes. ':'Aucun paquet chargé. ')+(dirty?dirty+' révision'+(dirty>1?'s':'')+' à renvoyer.':'Rien à renvoyer.')}
 $('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const data=JSON.parse(await f.text());if(!data||data.app!=='mazzo'||!Array.isArray(data.cards))throw 0;
-    const local=new Map(cards.map(c=>[c.k,c]));let kept=0;const out=[];
-    for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else out.push({...c,k})}
-    for(const l of cards)if(l.isNew&&l.dirty)out.push(l);
+    const local=new Map(cards.map(c=>[c.k,c])),inFile=new Set();let kept=0,cleared=0;const out=[];
+    for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k})}}
+    for(const l of cards)if(l.isNew&&l.dirty&&!inFile.has(l.k)){out.push(l);kept++}
     await tx('cards','readwrite',s=>{s.clear();for(const c of out)s.put(c)});
     decks=data.decks||[];await meta.set('decks',decks);loadedAt=data.exported||Date.now();await meta.set('loadedAt',loadedAt);cards=out;
-    toast(out.length+' cartes chargées'+(kept?', '+kept+' révisions locales gardées':''));syncState();
+    toast(out.length+' cartes chargées'+(cleared?' · '+cleared+' révisions bien reçues':'')+(kept?' · '+kept+' encore à envoyer':''));syncState();
   }catch(err){toast('Ce fichier n’est pas un export de Mazzo')}e.target.value=''});
-$('#out-btn').onclick=async()=>{const dirty=cards.filter(c=>c.dirty);if(!dirty.length){toast('Aucune révision à renvoyer');return}
+$('#out-btn').onclick=async()=>{const dirty=cards.filter(c=>c.dirty);if(!dirty.length){toast('Aucune révision à envoyer : passe à l’étape 2');return}
   const body=JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),cards:dirty.map(({k,dirty,...c})=>c)});
   const name='Mazzo revisions '+todayKey()+'.json',file=new File([body],name,{type:'application/json'});
   try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name})}
     else{const a=h('a',{href:URL.createObjectURL(file),download:name});document.body.append(a);a.click();a.remove()}
-    showSent(dirty)}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible')}};
-function showSent(dirty){const b=h('button',{class:'ghost',onclick:async()=>{for(const c of dirty){c.dirty=false;delete c.isNew;await putCard(c)}toast('Marquées comme renvoyées');syncState();b.remove()}},'Mazzo en ligne les a bien reçues : effacer la file');$('#out-btn').after(b)}
+    toast('Ouvre maintenant ce fichier dans Mazzo en ligne › Synchro')}catch(e){if(e&&e.name!=='AbortError')toast('Partage impossible')}};
 
 /* ---------- démarrage ---------- */
 (async()=>{
