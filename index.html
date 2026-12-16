@@ -88,7 +88,7 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 
 <section id="v-review" hidden>
   <div class="wrap" style="width:100%"><div class="rbar"><button class="ghost" id="backhome">← Paquets</button><span class="dn" id="rdeck"></span><span class="nums" id="rcounts"></span></div></div>
-  <div class="wrap" style="width:100%"><div class="tools" id="tools"><button id="t-star">☆</button><button id="t-say">Écouter</button></div></div>
+  <div class="wrap" style="width:100%"><div class="tools" id="tools"><button id="t-star">☆</button><button id="t-say">Écouter</button><button id="t-edit">Modifier</button></div></div>
   <div class="wrap stage" style="width:100%">
     <div class="fc" id="cardbox"><div class="side" id="front"></div><div class="back" id="back" hidden><div class="side" id="backtxt"></div></div></div>
     
@@ -122,6 +122,13 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
   <div class="box"><h3>Voix</h3><p class="lead" style="margin:0">Hors ligne, Mazzo utilise les voix de l'iPhone. Pour une meilleure voix italienne : Réglages › Accessibilité › Contenu énoncé › Voix › Italien, et télécharge une voix « améliorée ».</p></div>
 </div></section>
 </main>
+<div id="edit" hidden style="position:fixed;inset:0;background:rgba(5,12,30,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center">
+  <div style="background:var(--bg);width:100%;max-width:760px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
+    <div style="display:flex;align-items:center;gap:8px"><h2 style="font-size:30px;margin-right:auto">Modifier</h2><button id="e-cancel">Annuler</button><button class="pri" id="e-save">Enregistrer</button></div>
+    <label for="e-f">Recto</label><textarea id="e-f" style="min-height:110px"></textarea>
+    <label for="e-b">Verso</label><textarea id="e-b" style="min-height:110px"></textarea>
+    <p class="lead" style="font-size:14px">La modification partira vers Mazzo en ligne avec tes révisions.</p>
+  </div></div>
 <div id="toast" hidden></div>
 <div id="flash" hidden style="position:fixed;top:45%;left:50%;transform:translate(-50%,-50%);color:#fff;font-weight:700;font-size:22px;padding:12px 26px;border-radius:16px;z-index:40;pointer-events:none"></div>
 
@@ -216,7 +223,7 @@ function next(){S.cur=pick();counts();
   const c=S.cur,lg=langOf(c);$('#cardbox').hidden=false;$('#donebox').hidden=true;
   side($('#front'),c.f,lg&&c.sp==='f',c);$('#back').hidden=true;$('#grades').hidden=true;$('#showbtn').hidden=false;tools(false);
   if(lg&&c.sp==='f')say(fx(c),lg)}
-function tools(rev){const c=S.cur,lg=langOf(c),v=lg&&(rev||c.sp==='f');$('#tools').hidden=false;$('#t-say').hidden=!v;$('#t-star').textContent=c.star?'★':'☆';$('#t-star').style.color=c.star?'var(--red)':''}
+function tools(rev){const c=S.cur,lg=langOf(c),v=lg&&(rev||c.sp==='f');$('#tools').hidden=false;$('#t-say').hidden=!v;$('#t-edit').hidden=!rev;$('#t-star').textContent=c.star?'★':'☆';$('#t-star').style.color=c.star?'var(--red)':''}
 function reveal(){const c=S.cur;if(!c)return;const lg=langOf(c);side($('#backtxt'),c.b,lg&&c.sp!=='f',c);$('#back').hidden=false;$('#showbtn').hidden=true;$('#grades').hidden=false;tools(true);
   for(const b of document.querySelectorAll('#grades button'))b.querySelector('small').textContent=preview(c,+b.dataset.k);
   if(lg&&c.sp!=='f')say(fx(c),lg)}
@@ -232,6 +239,11 @@ document.querySelector('#v-review .stage').addEventListener('click',e=>{if(!S||!
   const f=$('#flash');f.textContent=k===1?'Ancora':'Bene';f.style.background=k===1?'var(--red)':'var(--blue)';f.hidden=false;clearTimeout(f.t);f.t=setTimeout(()=>f.hidden=true,700);answer(k)});for(const b of document.querySelectorAll('#grades button'))b.onclick=()=>answer(+b.dataset.k);
 $('#backhome').onclick=()=>show('home');
 $('#t-star').onclick=()=>{const c=S&&S.cur;if(!c)return;touch(c,{star:!c.star});tools(!$('#back').hidden)};
+$('#t-edit').onclick=()=>{const c=S&&S.cur;if(!c)return;$('#e-f').value=c.f||'';$('#e-b').value=c.b||'';$('#edit').hidden=false};
+$('#e-cancel').onclick=()=>{$('#edit').hidden=true};
+$('#e-save').onclick=()=>{const c=S&&S.cur;if(!c)return;const f=$('#e-f').value.trim(),b=$('#e-b').value.trim();if(!f||!b){toast('Remplis le recto et le verso');return}
+  if(f!==(c.f||'').trim()||b!==(c.b||'').trim()){touch(c,{f,b,fx1:true});const lg=langOf(c);side($('#front'),c.f,lg&&c.sp==='f',c);if(!$('#back').hidden)side($('#backtxt'),c.b,lg&&c.sp!=='f',c);toast('Carte modifiée')}
+  $('#edit').hidden=true};
 $('#t-say').onclick=()=>{const c=S&&S.cur;if(c)say(fx(c),langOf(c))};
 
 /* ---------- voix de l'appareil ---------- */
