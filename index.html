@@ -194,9 +194,12 @@ const langOf=c=>{const d=deckOf(c.deck);const l=d?(d.lang===undefined?'it':d.lan
 const fx=c=>String(c.sp==='f'?c.f:c.b).replace(/\[img:[^\]]+\]/g,'').trim();
 
 /* ---------- planification (identique à Mazzo en ligne) ---------- */
+/* Paquets numérotés (italien, cartes nouvelles) sauf le 34 : intervalles fixes 1 min / 1 h / 2 h / 1 j */
+const fixedDeck=c=>{const d=deckOf(c.deck);const nm=String(d?d.name:'').trim();return /^\d+$/.test(nm)&&nm!=='34'};
 function sched(c,k,fuzz){
   const now=Date.now(),n={reps:(c.reps||0)+1};
   const grad=iv=>{n.st='r';n.rl=false;n.step=0;n.ivl=iv;n.due=dayStart()+iv*DAY};
+  if(fixedDeck(c)){if(c.st==='n')n.first=todayKey();if(k===4)grad(1);else{n.st='l';n.step=0;n.due=now+(k===1?1:k===2?60:120)*MIN}return n}
   if(c.st==='n'||c.st==='l'){
     const steps=c.rl?[10]:[1,10];const s=c.st==='n'?0:Math.min(c.step||0,steps.length-1);
     if(c.st==='n')n.first=todayKey();
