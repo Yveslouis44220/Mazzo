@@ -327,25 +327,26 @@ let syncBusy=false;
 function revisionsBody(){return JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),base:loadedAt,cards:cards.filter(c=>c.dirty).map(({k,dirty,...c})=>c)})}
 function devId(){let d=ls.get('dev','');if(!d){d=Math.random().toString(36).slice(2,10);ls.set('dev',d)}return d}
 function relayUrl(a){const r=ls.get('relay','');return r?r+(r.includes('?')?'&':'?')+'a='+a+'&d='+devId():''}
-async function autoSync(manual){const note=t=>{const el=$('#autostate');if(el)el.textContent=t};
+async function autoSync(manual){const note=t=>{const el=$('#autostate');if(el)el.textContent=t;if(syncBusy||manual)syncPill(t.split('. ')[0].replace('Dernière synchro','À jour'),/…$/.test(t)?0:2500)};
   if(!relayUrl('pull')){if(manual)note('Indique d’abord l’adresse du relais dans Réglages.');return}
   if(!navigator.onLine){if(manual)note('Pas de réseau : la synchro se fera dès qu’il reviendra.');return}
-  if(syncBusy)return;syncBusy=true;if(manual)note('Synchronisation…');
+  if(syncBusy)return;syncBusy=true;note('Synchronisation…');
   try{const p=await fetch(relayUrl('push'),{method:'POST',body:revisionsBody()});const pr=await p.json();if(!pr.ok)throw new Error(pr.err==='cle'?'adresse du relais incorrecte':'envoi refusé');
     const r=await fetch(relayUrl('pull'),{cache:'no-store'});const data=await r.json();
     if(data&&data.app==='mazzo'&&(data.exported||0)>loadedAt)await importData(data,!manual);
     ls.set('lastAuto',Date.now());note('Dernière synchro : '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'. Mazzo en ligne reprend tes révisions à sa prochaine ouverture (ou dans les 5 minutes s’il est ouvert).');syncState()}
   catch(e){note('Synchro non faite ('+(e&&e.message||'réseau')+').')}finally{syncBusy=false}}
 $('#auto-btn').onclick=()=>autoSync(true);
-/* ---------- tirer vers le bas pour synchroniser ---------- */
-(()=>{const pill=document.createElement('div');pill.style.cssText='position:fixed;left:50%;top:10px;transform:translate(-50%,-80px);background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:8px 16px;border-radius:20px;z-index:50;transition:transform .2s;pointer-events:none';document.body.append(pill);
-  let y0=null,dy=0,busy=false;const ok=()=>!busy&&(window.scrollY||document.documentElement.scrollTop)<=0&&document.querySelector('#v-review')?.hidden!==false&&$('#edit').hidden&&$('#prefs').hidden;
+/* ---------- tirer vers le bas pour synchroniser + pastille de synchro ---------- */
+const pill=document.createElement('div');pill.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-90px);background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:8px 16px;border-radius:20px;z-index:60;transition:transform .2s;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25)';document.body.append(pill);
+let pillT=0;function syncPill(t,hideAfter){clearTimeout(pillT);if(t==null){pill.style.transform='translate(-50%,-90px)';return}pill.textContent=t;pill.style.transform='translate(-50%,0)';if(hideAfter)pillT=setTimeout(()=>pill.style.transform='translate(-50%,-90px)',hideAfter)}
+(()=>{let y0=null,dy=0,busy=false;const ok=()=>!busy&&(window.scrollY||document.documentElement.scrollTop)<=0&&$('#edit').hidden&&$('#prefs').hidden;
   addEventListener('touchstart',e=>{y0=ok()&&e.touches.length===1?e.touches[0].clientY:null;dy=0},{passive:true});
-  addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=0){pill.style.transform='translate(-50%,-80px)';return}const t=Math.min(dy,120);pill.textContent=dy>90?'Relâche pour synchroniser':'↓ Synchroniser';pill.style.transform='translate(-50%,'+(t/2-40)+'px)'},{passive:true});
-  addEventListener('touchend',async()=>{if(y0===null)return;y0=null;if(dy<=90){pill.style.transform='translate(-50%,-80px)';return}
-    busy=true;pill.textContent='Synchronisation…';pill.style.transform='translate(-50%,20px)';
-    try{await autoSync(true);renderHome()}catch(e){}busy=false;pill.textContent='À jour';setTimeout(()=>pill.style.transform='translate(-50%,-80px)',900)});
+  addEventListener('touchmove',e=>{if(y0===null)return;dy=e.touches[0].clientY-y0;if(dy<=10){syncPill(null);return}clearTimeout(pillT);pill.textContent=dy>90?'Relâche pour synchroniser':'↓ Synchroniser';pill.style.transform='translate(-50%,'+(Math.min(dy,120)/2-60)+'px)'},{passive:true});
+  addEventListener('touchend',async()=>{if(y0===null)return;y0=null;if(dy<=90){syncPill(null);return}
+    busy=true;try{await autoSync(true);renderHome()}catch(e){}busy=false});
 })();
+
 
 window.addEventListener('online',()=>autoSync(false));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync(false)});
