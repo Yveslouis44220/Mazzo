@@ -24,6 +24,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .pri{background:var(--blue);color:var(--onb)}.ghost{background:transparent;color:var(--blue2)}
 input,select,textarea{width:100%;border:1.5px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
 textarea{min-height:80px}
+textarea.grow{min-height:24vh;resize:none;overflow:hidden;line-height:1.45}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(--mut)}
 [hidden]{display:none!important}
 .wrap{max-width:760px;margin:0 auto;padding:0 18px}
@@ -150,10 +151,10 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 </div></section>
 </main>
 <div id="edit" hidden style="position:fixed;inset:0;background:rgba(5,12,30,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center">
-  <div style="background:var(--bg);width:100%;max-width:760px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
+  <div style="background:var(--bg);width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(24px + env(safe-area-inset-bottom))">
     <div style="display:flex;align-items:center;gap:8px"><h2 style="font-size:30px;margin-right:auto">Modifier</h2><button id="e-cancel">Annuler</button><button class="pri" id="e-save">Enregistrer</button></div>
-    <label for="e-f">Recto</label><textarea id="e-f" style="min-height:110px"></textarea>
-    <label for="e-b">Verso</label><textarea id="e-b" style="min-height:110px"></textarea>
+    <label for="e-f">Recto</label><textarea id="e-f" class="grow"></textarea>
+    <label for="e-b">Verso</label><textarea id="e-b" class="grow"></textarea>
     <p class="lead" style="font-size:14px">La modification partira vers Mazzo en ligne avec tes révisions.</p>
   </div></div>
 <div id="prefs" hidden style="position:fixed;inset:0;background:rgba(5,12,30,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center">
@@ -288,7 +289,10 @@ $('#gear').onclick=()=>{const a=h('input',{type:'checkbox'});a.checked=prefs.aut
   $('#prefs').hidden=false;$('#prefsheet').scrollTop=0};
 $('#prefs').addEventListener('click',e=>{if(e.target.id==='prefs')$('#prefs').hidden=true});
 $('#t-star').onclick=()=>{const c=S&&S.cur;if(!c)return;touch(c,{star:!c.star});tools(!$('#back').hidden)};
-$('#t-edit').onclick=()=>{const c=S&&S.cur;if(!c)return;$('#e-f').value=c.f||'';$('#e-b').value=c.b||'';$('#edit').hidden=false};
+/* les zones de texte s'agrandissent avec leur contenu : tout le texte reste visible pendant la saisie */
+function grow(t){t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}
+for(const id of ['#e-f','#e-b'])$(id).addEventListener('input',e=>grow(e.target));
+$('#t-edit').onclick=()=>{const c=S&&S.cur;if(!c)return;$('#e-f').value=c.f||'';$('#e-b').value=c.b||'';$('#edit').hidden=false;grow($('#e-f'));grow($('#e-b'))};
 $('#e-cancel').onclick=()=>{$('#edit').hidden=true};
 $('#e-save').onclick=()=>{const c=S&&S.cur;if(!c)return;const f=$('#e-f').value.trim(),b=$('#e-b').value.trim();if(!f||!b){toast('Remplis le recto et le verso');return}
   if(f!==(c.f||'').trim()||b!==(c.b||'').trim()){touch(c,{f,b,fx1:true});const lg=langOf(c);side($('#front'),c.f,lg&&c.sp==='f',c);if(!$('#back').hidden)side($('#backtxt'),c.b,lg&&c.sp!=='f',c);toast('Carte modifiée')}
