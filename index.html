@@ -310,12 +310,12 @@ async function importData(data,quiet){if(!data||data.app!=='mazzo'||!Array.isArr
     if(data.kind==='delta'){
       if(!loadedAt||(data.since||0)>loadedAt){toast('Il manque un fichier précédent : dans Mazzo en ligne, touche « Fichier complet »');return false}
       const map=new Map(cards.map(c=>[c.k,c]));
-      for(const c of data.cards){const k=c.deck+'/'+c.id,l=map.get(k);if(l&&l.dirty&&(l.m||0)>(c.m||0))continue;if(l&&l.dirty)cleared++;map.set(k,{...c,k})}
+      for(const c of data.cards){const k=c.deck+'/'+c.id,l=map.get(k);if(l&&l.dirty&&(l.m||0)>(c.m||0))continue;if(l&&l.dirty)cleared++;map.set(k,{...c,k,...(!('img' in c)&&l&&l.img?{img:l.img}:{})})}
       for(const k of data.deleted||[])map.delete(k);
       out=[...map.values()];kept=out.filter(c=>c.dirty).length;
     }else{
       const local=new Map(cards.map(c=>[c.k,c])),inFile=new Set();out=[];
-      for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k})}}
+      for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k,...(!('img' in c)&&l&&l.img?{img:l.img}:{})})}}
       for(const l of cards)if(l.isNew&&l.dirty&&!inFile.has(l.k)){out.push(l);kept++}
     }
     decks=data.decks||[];await meta.set('decks',decks);loadedAt=data.exported||Date.now();await meta.set('loadedAt',loadedAt);cards=out;await saveAll();
