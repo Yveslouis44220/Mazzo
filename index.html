@@ -325,7 +325,8 @@ $('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!
 /* ---------- synchro automatique par le relais Google ---------- */
 let syncBusy=false;
 function revisionsBody(){return JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),base:loadedAt,cards:cards.filter(c=>c.dirty).map(({k,dirty,...c})=>c)})}
-function relayUrl(a){const r=ls.get('relay','');return r?r+(r.includes('?')?'&':'?')+'a='+a:''}
+function devId(){let d=ls.get('dev','');if(!d){d=Math.random().toString(36).slice(2,10);ls.set('dev',d)}return d}
+function relayUrl(a){const r=ls.get('relay','');return r?r+(r.includes('?')?'&':'?')+'a='+a+'&d='+devId():''}
 async function autoSync(manual){const note=t=>{const el=$('#autostate');if(el)el.textContent=t};
   if(!relayUrl('pull')){if(manual)note('Indique d’abord l’adresse du relais dans Réglages.');return}
   if(!navigator.onLine){if(manual)note('Pas de réseau : la synchro se fera dès qu’il reviendra.');return}
