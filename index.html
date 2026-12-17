@@ -135,12 +135,17 @@ label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px;color:var(-
 <section id="v-sync" hidden><div class="wrap page">
   <h2>Synchroniser</h2>
   <p class="lead" id="syncstate"></p>
+  <div class="box"><h3>Synchro automatique</h3>
+    <p class="lead" style="margin:0" id="autostate">Se fait toute seule dès qu’il y a du réseau, puis toutes les 5 minutes.</p>
+    <div class="two"><button class="pri" id="auto-btn">Synchroniser maintenant</button></div></div>
+  <details style="margin-top:16px"><summary style="cursor:pointer;font-weight:600;color:var(--mut);min-height:44px;display:flex;align-items:center">Par fichier (secours)</summary>
   <div class="box"><h3>1. Envoyer mes révisions</h3>
     <p class="lead" style="margin:0">Touche le bouton, choisis « Enregistrer dans Fichiers », puis ouvre ce fichier dans Mazzo en ligne › Synchro. Il te rend aussitôt un fichier à jour.</p>
     <div class="two"><button class="pri" id="out-btn">Envoyer mes révisions</button></div></div>
   <div class="box"><h3>2. Charger le fichier de Mazzo en ligne</h3>
     <p class="lead" style="margin:0">Choisis le fichier « Mazzo hors ligne » que Mazzo en ligne vient de créer. Les révisions bien reçues sont retirées de la file toutes seules.</p>
     <div class="two"><input type="file" id="in-file" accept=".json,application/json"></div></div>
+  </details>
   <div class="box"><h3>Voix</h3><p class="lead" style="margin:0">Hors ligne, Mazzo utilise les voix de l'iPhone. Pour une meilleure voix italienne : Réglages › Accessibilité › Contenu énoncé › Voix › Italien, et télécharge une voix « améliorée ».</p></div>
 </div></section>
 </main>
@@ -179,6 +184,7 @@ function tx(store,mode,fn){return new Promise((res,rej)=>{const t=idb.transactio
 const meta={get:k=>new Promise((res,rej)=>{const r=idb.transaction('meta').objectStore('meta').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}),set:(k,v)=>tx('meta','readwrite',s=>{s.put(v,k)})};
 const allCards=()=>new Promise((res,rej)=>{const r=idb.transaction('cards').objectStore('cards').getAll();r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const putCard=c=>tx('cards','readwrite',s=>{s.put(c)});
+const saveAll=()=>tx('cards','readwrite',s=>{s.clear();for(const c of cards)s.put(c)});
 
 let decks=[],cards=[],S=null,loadedAt=0;
 const deckOf=id=>decks.find(d=>d.id===id);
@@ -269,13 +275,14 @@ document.querySelector('#v-review .stage').addEventListener('click',e=>{if(!S||!
 $('#backhome').onclick=()=>show('home');
 document.addEventListener('keydown',e=>{if($('#v-review').hidden||!$('#edit').hidden||!$('#prefs').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key===' '||e.key==='Enter'){if(!$('#showbtn').hidden){e.preventDefault();reveal()}}else if(/^[1-4]$/.test(e.key))answer(+e.key);else if(e.key==='z'&&(e.ctrlKey||e.metaKey))undo()});
-$('#gear').onclick=()=>{const a=h('input',{type:'checkbox'});a.checked=prefs.auto;
+$('#gear').onclick=()=>{const a=h('input',{type:'checkbox'});a.checked=prefs.auto;const rl=h('input',{id:'p-relay',type:'url',placeholder:'https://script.google.com/macros/s/…',autocomplete:'off'});rl.value=ls.get('relay','');
   $('#prefsheet').replaceChildren(h('div',{style:'display:flex;align-items:center;gap:8px'},h('h2',{style:'font-size:30px;margin-right:auto'},'Réglages'),h('button',{onclick:()=>{$('#prefs').hidden=true}},'Fermer')),
     h('label',{},'Voix'),h('p',{class:'lead',style:'margin:0;font-size:14px'},'Hors ligne, Mazzo utilise les voix de l’iPhone.'),
     h('div',{class:'two'},['it','th','en'].map(l=>h('button',{class:'ghost',onclick:()=>say(LANG[l].demo,l)},'Essayer en '+LANG[l].name))),
     h('label',{class:'chk'},a,'Lire la phrase étrangère dès qu’elle s’affiche'),
+    h('label',{for:'p-relay'},'Adresse du relais (synchro automatique)'),rl,
     h('label',{},'Style'),h('div',{class:'swatches'},STYLES.map(([id,name,desc,cols])=>{const b=h('button',{class:'sw','aria-pressed':String(prefs.style===id),onclick:()=>{prefs.style=id;ls.set('style',id);applyStyle(id);for(const x of document.querySelectorAll('.sw'))x.setAttribute('aria-pressed',String(x===b))}},h('i',{},cols.map(c=>h('b',{style:'background:'+c+';outline:1px solid rgba(128,128,128,.4)'}))),h('strong',{text:name}),h('small',{class:'lead',text:desc}));return b})),
-    h('div',{class:'two',style:'margin-top:18px'},h('button',{class:'pri',onclick:()=>{prefs.auto=a.checked;ls.set('auto',prefs.auto);$('#prefs').hidden=true;toast('Réglages enregistrés')}},'Enregistrer')));
+    h('div',{class:'two',style:'margin-top:18px'},h('button',{class:'pri',onclick:()=>{prefs.auto=a.checked;ls.set('auto',prefs.auto);const nr=rl.value.trim();const ch=nr!==ls.get('relay','');ls.set('relay',nr);$('#prefs').hidden=true;toast('Réglages enregistrés');if(ch&&nr)autoSync(true)}},'Enregistrer')));
   $('#prefs').hidden=false;$('#prefsheet').scrollTop=0};
 $('#prefs').addEventListener('click',e=>{if(e.target.id==='prefs')$('#prefs').hidden=true});
 $('#t-star').onclick=()=>{const c=S&&S.cur;if(!c)return;touch(c,{star:!c.star});tools(!$('#back').hidden)};
@@ -298,11 +305,10 @@ $('#a-save').onclick=async()=>{const deck=$('#a-deck').value,f=$('#a-f').value.t
 
 /* ---------- synchronisation par fichier ---------- */
 function syncState(){const dirty=cards.filter(c=>c.dirty).length;$('#syncstate').textContent=(loadedAt?'Paquets chargés le '+new Date(loadedAt).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' · '+cards.length+' cartes. ':'Aucun paquet chargé. ')+(dirty?dirty+' révision'+(dirty>1?'s':'')+' à renvoyer.':'Rien à renvoyer.')}
-$('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
-  try{const data=JSON.parse(await f.text());if(!data||data.app!=='mazzo'||!Array.isArray(data.cards))throw 0;
+async function importData(data,quiet){if(!data||data.app!=='mazzo'||!Array.isArray(data.cards))throw 0;
     let out,cleared=0,kept=0;
     if(data.kind==='delta'){
-      if(!loadedAt||(data.since||0)>loadedAt){toast('Il manque un fichier précédent : dans Mazzo en ligne, touche « Fichier complet »');e.target.value='';return}
+      if(!loadedAt||(data.since||0)>loadedAt){toast('Il manque un fichier précédent : dans Mazzo en ligne, touche « Fichier complet »');return false}
       const map=new Map(cards.map(c=>[c.k,c]));
       for(const c of data.cards){const k=c.deck+'/'+c.id,l=map.get(k);if(l&&l.dirty&&(l.m||0)>(c.m||0))continue;if(l&&l.dirty)cleared++;map.set(k,{...c,k})}
       for(const k of data.deleted||[])map.delete(k);
@@ -312,9 +318,27 @@ $('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!
       for(const c of data.cards){const k=c.deck+'/'+c.id,l=local.get(k);inFile.add(k);if(l&&l.dirty&&(l.m||0)>(c.m||0)){out.push(l);kept++}else{if(l&&l.dirty)cleared++;out.push({...c,k})}}
       for(const l of cards)if(l.isNew&&l.dirty&&!inFile.has(l.k)){out.push(l);kept++}
     }
-    decks=data.decks||[];await meta.set('decks',decks);loadedAt=data.exported||Date.now();await meta.set('loadedAt',loadedAt);cards=out;
-    toast((data.kind==='delta'?data.cards.length+' carte'+(data.cards.length>1?'s':'')+' mise'+(data.cards.length>1?'s':'')+' à jour':out.length+' cartes chargées')+(cleared?' · '+cleared+' révisions bien reçues':'')+(kept?' · '+kept+' encore à envoyer':''));syncState();
-  }catch(err){toast('Ce fichier n’est pas un export de Mazzo')}e.target.value=''});
+    decks=data.decks||[];await meta.set('decks',decks);loadedAt=data.exported||Date.now();await meta.set('loadedAt',loadedAt);cards=out;await saveAll();
+    if(!quiet||data.cards.length)toast((data.kind==='delta'?data.cards.length+' carte'+(data.cards.length>1?'s':'')+' mise'+(data.cards.length>1?'s':'')+' à jour':out.length+' cartes chargées')+(cleared?' · '+cleared+' révisions bien reçues':'')+(kept?' · '+kept+' encore à envoyer':''));syncState();if(!$('#v-home').hidden)renderHome();return true}
+$('#in-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{await importData(JSON.parse(await f.text()))}catch(err){toast('Ce fichier n’est pas un export de Mazzo')}e.target.value=''});
+/* ---------- synchro automatique par le relais Google ---------- */
+let syncBusy=false;
+function revisionsBody(){return JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),base:loadedAt,cards:cards.filter(c=>c.dirty).map(({k,dirty,...c})=>c)})}
+function relayUrl(a){const r=ls.get('relay','');return r?r+(r.includes('?')?'&':'?')+'a='+a:''}
+async function autoSync(manual){const note=t=>{const el=$('#autostate');if(el)el.textContent=t};
+  if(!relayUrl('pull')){if(manual)note('Indique d’abord l’adresse du relais dans Réglages.');return}
+  if(!navigator.onLine){if(manual)note('Pas de réseau : la synchro se fera dès qu’il reviendra.');return}
+  if(syncBusy)return;syncBusy=true;if(manual)note('Synchronisation…');
+  try{const p=await fetch(relayUrl('push'),{method:'POST',body:revisionsBody()});const pr=await p.json();if(!pr.ok)throw new Error(pr.err==='cle'?'adresse du relais incorrecte':'envoi refusé');
+    const r=await fetch(relayUrl('pull'),{cache:'no-store'});const data=await r.json();
+    if(data&&data.app==='mazzo'&&(data.exported||0)>loadedAt)await importData(data,!manual);
+    ls.set('lastAuto',Date.now());note('Dernière synchro : '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'. Mazzo en ligne reprend tes révisions à sa prochaine ouverture (ou dans les 5 minutes s’il est ouvert).');syncState()}
+  catch(e){note('Synchro non faite ('+(e&&e.message||'réseau')+').')}finally{syncBusy=false}}
+$('#auto-btn').onclick=()=>autoSync(true);
+window.addEventListener('online',()=>autoSync(false));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoSync(false)});
+setInterval(()=>{if(!document.hidden)autoSync(false)},5*MIN);
 $('#out-btn').onclick=async()=>{const dirty=cards.filter(c=>c.dirty);if(!dirty.length){toast('Aucune révision à envoyer : passe à l’étape 2');return}
   const body=JSON.stringify({app:'mazzo',kind:'revisions',made:Date.now(),base:loadedAt,cards:dirty.map(({k,dirty,...c})=>c)});
   const name='Mazzo revisions.json',file=new File([body],name,{type:'application/json'});
@@ -326,7 +350,7 @@ $('#home-load').onclick=()=>$('#in-file').click();
 /* ---------- démarrage ---------- */
 (async()=>{
   try{idb=await openDB();decks=(await meta.get('decks'))||[];loadedAt=(await meta.get('loadedAt'))||0;cards=await allCards()}catch(e){$('#summary').textContent='Stockage indisponible sur cet appareil.';return}
-  renderHome();
+  renderHome();autoSync(false);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 })();
