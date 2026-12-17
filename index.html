@@ -248,7 +248,9 @@ function pick(){const now=Date.now();if(S.front){const c=S.front;S.front=null;re
   if(S.L.length&&(S.ahead||S.L[0].due-now<20*MIN))return S.L.shift();return null}
 function counts(){const c=S.cur;$('#rcounts').replaceChildren(h('span',{class:'n-new'},S.N.length+(c&&c.st==='n'?1:0)),h('span',{class:'n-lrn'},S.L.length+(c&&c.st==='l'?1:0)),h('span',{class:'n-rev'},S.R.length+(c&&c.st==='r'?1:0)))}
 function unglue(t){return String(t||'').replace(/([a-zà-öø-ÿ.!?…»”"),;:])(?=[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ])/g,(m,a,off,s)=>/(?:^|[^\p{L}])(?:Mc|Mac|i|e|You|Linked|Whats|Pay|Tik)$/u.test(s.slice(Math.max(0,off-8),off+1))?a:a+'\n')}
-function side(el,text,foreign,c){el.replaceChildren();if(!(c&&c.fx1))text=unglue(text);const pl=String(text||'').replace(/\[img:[^\]]+\]/g,'').trim(),long=pl.length>110||pl.split('\n').length>4;el.className='side'+(foreign?' fx':'')+(long?' long':'');
+/* listes importées d'Anki : puce seule sur sa ligne et grands blancs entre les lignes → une puce par ligne, sans blanc */
+function tidyList(t){t=String(t||'');if(!/[•·▪◦]/.test(t))return t;return t.replace(/^[ \t]*([•·▪◦])[ \t]*\n+[ \t]*/gm,'$1 ').replace(/\n[ \t]*\n+(?=[ \t]*[•·▪◦])/g,'\n')}
+function side(el,text,foreign,c){el.replaceChildren();if(!(c&&c.fx1))text=unglue(text);text=tidyList(text);const pl=String(text||'').replace(/\[img:[^\]]+\]/g,'').trim(),long=pl.length>110||pl.split('\n').length>4;el.className='side'+(foreign?' fx':'')+(long?' long':'');
   String(text||'').split(/\[img:([^\]]+)\]/).forEach((b,i)=>{if(i%2){const src=c&&c.img&&c.img[b];if(src&&/^data:image\//.test(src))el.append(h('img',{src,alt:'',style:'display:block;max-width:100%;max-height:50vh;margin:10px auto;border-radius:12px'}));return}const t=b.replace(/^\n+|\n+$/g,'');if(t)el.append(t)})}
 const plain=t=>String(t||'').replace(/\[img:[^\]]+\]/g,'').trim();
 function next(){S.cur=pick();counts();
