@@ -223,7 +223,7 @@ function renderHome(){
   const hr=new Date().getHours();$('#hello').textContent=hr<5||hr>=18?'Buonasera':'Buongiorno';
   const box=$('#decks');
   if(!decks.length){box.replaceChildren(h('div',{class:'empty'},h('p',{class:'serif',style:'font-size:22px;margin:0 0 6px'},'Aucun paquet chargé'),h('p',{class:'lead',style:'margin:0 0 12px'},'Charge le fichier exporté depuis Mazzo en ligne.'),h('button',{class:'pri',onclick:()=>$('#in-file').click()},'Charger le fichier')));$('#summary').textContent='Rien sur cet appareil pour l’instant.';return}
-  let tot=0;const rows=decks.map(d=>{const q=deckQueues(d);const n=q.N.length,l=q.L.length,r=q.R.length;tot+=n+l+r;
+  let tot=0;const rows=decks.slice().sort((a,b)=>(b.top?1:0)-(a.top?1:0)||String(a.name).localeCompare(String(b.name),'fr',{numeric:true})).map(d=>{const q=deckQueues(d);const n=q.N.length,l=q.L.length,r=q.R.length;tot+=n+l+r;
     return h('div',{class:'deck',onclick:()=>startReview(d)},h('b',{text:d.name}),h('span',{class:'nums'},h('span',{class:'n-new'},n),h('span',{class:'n-lrn'},l),h('span',{class:'n-rev'},r)))});
   const starred=cards.filter(c=>c.star).length;
   if(starred)rows.push(h('div',{class:'deck',style:'border-color:var(--red)',onclick:startStars},h('b',{},'★ Étoiles'),h('span',{class:'lead',text:starred+' cartes'})));
