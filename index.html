@@ -284,7 +284,7 @@ $('#backhome').onclick=()=>show('home');
 document.addEventListener('keydown',e=>{if($('#v-review').hidden||!$('#edit').hidden||!$('#prefs').hidden||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
   if(e.key===' '||e.key==='Enter'){if(!$('#showbtn').hidden){e.preventDefault();reveal()}}else if(/^[1-4]$/.test(e.key))answer(+e.key);else if(e.key==='z'&&(e.ctrlKey||e.metaKey))undo()});
 $('#gear').onclick=()=>{const a=h('input',{type:'checkbox'});a.checked=prefs.auto;const rl=h('input',{id:'p-relay',type:'url',placeholder:'https://script.google.com/macros/s/…',autocomplete:'off'});rl.value=ls.get('relay','');
-  $('#prefsheet').replaceChildren(h('div',{style:'display:flex;align-items:center;gap:8px'},h('h2',{style:'font-size:30px;margin-right:auto'},'Réglages'),h('button',{onclick:()=>{$('#prefs').hidden=true}},'Fermer')),
+  $('#prefsheet').replaceChildren(h('div',{style:'display:flex;align-items:center;gap:8px'},h('h2',{style:'font-size:30px;margin-right:auto'},'Réglages',h('small',{style:'display:block;font-size:13px;color:var(--mut);font-family:inherit'},'Version 28')),h('button',{onclick:()=>{$('#prefs').hidden=true}},'Fermer')),
     h('label',{},'Voix'),h('p',{class:'lead',style:'margin:0;font-size:14px'},'Hors ligne, Mazzo utilise les voix de l’iPhone.'),
     h('div',{class:'two'},['it','th','en'].map(l=>h('button',{class:'ghost',onclick:()=>say(LANG[l].demo,l)},'Essayer en '+LANG[l].name))),
     h('label',{class:'chk'},a,'Lire la phrase étrangère dès qu’elle s’affiche'),
@@ -374,7 +374,7 @@ $('#home-load').onclick=()=>$('#in-file').click();
 (async()=>{
   try{idb=await openDB();decks=(await meta.get('decks'))||[];loadedAt=(await meta.get('loadedAt'))||0;cards=await allCards()}catch(e){$('#summary').textContent='Stockage indisponible sur cet appareil.';return}
   renderHome();autoSync(false);
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
   if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 })();
 }

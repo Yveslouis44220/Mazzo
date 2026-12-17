@@ -1,5 +1,5 @@
 // Mazzo hors ligne : garde l'appli en cache pour qu'elle s'ouvre sans réseau.
-const CACHE = 'mazzo-v27';
+const CACHE = 'mazzo-v28';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
@@ -12,7 +12,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (/(^|\.)(script\.google|googleusercontent)\.com$/.test(new URL(e.request.url).hostname)) return; // relais : jamais en cache
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, new URL(e.request.url).origin === location.origin ? { cache: 'no-cache' } : {}).then(r => {
       const u = new URL(e.request.url);
       if ((r.ok && u.origin === location.origin) || /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) {
         const copy = r.clone();
